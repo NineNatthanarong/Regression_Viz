@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="th">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ScreenTime Predictor — ทำนายเวลาหน้าจอ</title>
+    <meta name="description" content="ทำนายเวลาหน้าจอรายวันจากพฤติกรรมการใช้ชีวิต ด้วย AI Multiple Regression Model">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700;800&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+
+<body>
+
+    <main class="container">
+        <!-- ส่วน Hero -->
+        <section class="hero anim-fade-up">
+            <h1 class="hero-title">ทำนายเวลาหน้าจอแต่ละวันของไนน์ๆ</h1>
+            <p class="hero-desc">สวัสดีครับจารย์ ลองกรอกข้อมูลกิจกรรมประจำวันแล้วทำนายเลยครับ</p>
+        </section>
+
+        <!-- ส่วนฟอร์มกรอกข้อมูล -->
+        <section class="form-section anim-fade-up anim-delay-1">
+            <form id="predict-form" method="post">
+                <div class="form-grid">
+                    <!-- จำนวนคาบเรียน -->
+                    <div class="form-group">
+                        <label for="id_class" class="form-label">
+                            <span class="label-icon">📚</span>
+                            จำนวนคาบเรียน
+                        </label>
+                        <input type="number" name="Number_of_Class" id="id_class" class="form-input" min="0" max="10"
+                            value="1">
+                        <span class="form-hint">จำนวนคาบเรียนในวันนั้น</span>
+                    </div>
+
+                    <!-- จำนวนกิจกรรม -->
+                    <div class="form-group">
+                        <label for="id_event" class="form-label">
+                            <span class="label-icon">🎯</span>
+                            จำนวนกิจกรรม
+                        </label>
+                        <input type="number" name="Number_of_Event" id="id_event" class="form-input" min="0" max="10"
+                            value="0">
+                        <span class="form-hint">จำนวนกิจกรรมนอกเหนือจากเรียน</span>
+                    </div>
+
+                    <!-- จำนวนก้าวเดิน -->
+                    <div class="form-group">
+                        <label for="id_steps" class="form-label">
+                            <span class="label-icon">🚶</span>
+                            จำนวนก้าวเดิน
+                        </label>
+                        <input type="number" name="Steps_walk" id="id_steps" class="form-input" min="0" max="50000"
+                            step="100" value="4000">
+                        <span class="form-hint">จำนวนก้าวเดินทั้งวัน</span>
+                    </div>
+
+                    <!-- จำนวน Notification -->
+                    <div class="form-group">
+                        <label for="id_notif" class="form-label">
+                            <span class="label-icon">🔔</span>
+                            จำนวน Notification
+                        </label>
+                        <input type="number" name="Number_of_notification" id="id_notif" class="form-input" min="0"
+                            max="1000" value="150">
+                        <span class="form-hint">จำนวนการแจ้งเตือนที่ได้รับ</span>
+                    </div>
+
+                    <!-- วันในสัปดาห์ -->
+                    <div class="form-group form-group-full">
+                        <label for="id_dow" class="form-label">
+                            <span class="label-icon">📅</span>
+                            วันในสัปดาห์
+                        </label>
+                        <select name="day_of_week" id="id_dow" class="form-select">
+                            <option value="0">วันจันทร์ (Monday)</option>
+                            <option value="1">วันอังคาร (Tuesday)</option>
+                            <option value="2">วันพุธ (Wednesday)</option>
+                            <option value="3">วันพฤหัสบดี (Thursday)</option>
+                            <option value="4">วันศุกร์ (Friday)</option>
+                            <option value="5">วันเสาร์ (Saturday)</option>
+                            <option value="6">วันอาทิตย์ (Sunday)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <button type="submit" class="btn-predict" id="btn-predict">
+                    <span class="btn-text">🔮 ทำนายเวลาหน้าจอ</span>
+                    <span class="btn-loading" style="display:none;">
+                        <span class="spinner"></span> กำลังคำนวณ...
+                    </span>
+                </button>
+            </form>
+        </section>
+
+        <!-- ส่วนแสดงผลลัพธ์ -->
+        <section class="result-section anim-fade-up" id="result-section" style="display:none;">
+            <div class="result-card">
+                <p class="result-label">เวลาหน้าจอที่ทำนาย</p>
+                <div class="result-time">
+                    <span class="result-hours" id="result-hours">0</span>
+                    <span class="result-sep">:</span>
+                    <span class="result-mins" id="result-mins">00</span>
+                </div>
+                <p class="result-unit">ชั่วโมง : นาที</p>
+                <div class="result-detail" id="result-detail"></div>
+            </div>
+        </section>
+
+        <!-- ส่วนข้อมูลเกี่ยวกับโปรเจกต์ -->
+        <section class="info-section anim-fade-up anim-delay-2">
+            <h2 class="info-title">เกี่ยวกับโปรเจกต์นี้</h2>
+            <div class="info-grid">
+                <div class="info-card">
+                    <span class="info-icon">📱</span>
+                    <h3>Apple Activity</h3>
+                    <p>ข้อมูลเก็บจาก Apple Activity Tracking บน iPhone ของนายณัฏฐณรงค์ เที่ยงจิตต์</p>
+                </div>
+                <div class="info-card">
+                    <span class="info-icon">📅</span>
+                    <h3>25 วัน</h3>
+                    <p>ใช้ข้อมูลจริง 25 วัน ในการเทรนโมเดล Multiple Regression</p>
+                </div>
+                <div class="info-card">
+                    <span class="info-icon">🎮</span>
+                    <h3>Just for Fun/Class Project</h3>
+                    <p>ทำเพื่อความสนุกและการเรียนรู้ ในรายวิชา AIE322</p>
+                </div>
+            </div>
+
+            <div class="disclaimer anim-fade-up">
+                <p>⚠️ โปรเจกต์นี้เป็นการทดลองส่วนตัวของ <strong>นายณัฏฐณรงค์ เที่ยงจิตต์</strong> โดยใช้ข้อมูล Screen
+                    Time
+                    จาก iPhone Activity Tracking จำนวน 25 วัน เพื่อทำนายเวลาการใช้หน้าจอของผมเองแหละ</p>
+            </div>
+        </section>
+    </main>
+
+
+    <script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+
+</html>
